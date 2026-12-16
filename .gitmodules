@@ -1,3 +1,4 @@
 [submodule "nnn"]
 	path = nnn
-	url = https://github.com/jarun/nnn.git
+	url = https://github.com/Trinity-Labs-Engineering/nnn.git
+	branch = artemis

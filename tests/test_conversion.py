@@ -38,6 +38,22 @@ class Conversion(unittest.TestCase):
         self.assertNotIn('rm', [word for _, command, _ in w.commands for word in command])
         return w
 
+    def test_conversion_uses_community_dev_and_device_ssh_for_nested_sources(self):
+        with patch.dict(os.environ, {'ARTEMIS_GIT_TRANSPORT': 'https',
+                                     'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_PARAMETERS': 'inherited'}):
+            w = self.fixture()
+        _, clone, cwd = w.commands[0]
+        self.assertEqual(cwd, w.stage_dir)
+        self.assertEqual(clone[clone.index('--branch') + 1], 'dev')
+        self.assertEqual(clone[-2:], ['git@github.com:Trinity-Labs-Engineering/artemis-os-community.git', '.'])
+        self.assertEqual(w.commands[1][1], ['./scripts/device_bootstrap.sh', '--community'])
+        self.assertEqual(w.env['ARTEMIS_GIT_TRANSPORT'], 'ssh')
+        self.assertIn(str(w.home / '.ssh/id_ed25519'), w.env['GIT_SSH_COMMAND'])
+        self.assertEqual(w.env['GIT_CONFIG_GLOBAL'], os.devnull)
+        self.assertEqual(w.env['GIT_CONFIG_NOSYSTEM'], '1')
+        self.assertNotIn('GIT_CONFIG_COUNT', w.env)
+        self.assertNotIn('GIT_CONFIG_PARAMETERS', w.env)
+
     def test_stale_session_and_missing_build_preserve_checkout(self):
         w = self.fixture()
         with self.assertRaises(RuntimeError):

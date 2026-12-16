@@ -256,8 +256,12 @@ class Wizard:
         ssh = shlex.join(["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new",
                           "-o", "ConnectTimeout=15", "-o", "IdentitiesOnly=yes",
                           "-i", str(self.home / ".ssh/id_ed25519")])
-        self.env = os.environ.copy()
-        self.env.update(GIT_SSH_COMMAND=ssh, GIT_TERMINAL_PROMPT="0", ARTEMIS_SKIP_PIP_UPGRADE="1",
+        # Keep conversion on the registered key. Ignore inherited Git URL
+        # rewrites without changing the player's saved Git identity or settings.
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_SSH_COMMAND=ssh, GIT_TERMINAL_PROMPT="0",
+                        GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                        ARTEMIS_GIT_TRANSPORT="ssh", ARTEMIS_SKIP_PIP_UPGRADE="1",
                         ARTEMIS_SKIP_SYSTEM_DEPS="1", ARTEMIS_SKIP_UI_BUILD="0")
         source_identity(opening=True)
         self.stage_dir = Path(tempfile.mkdtemp(dir=self.home, prefix=".artemis-stage-"))
@@ -265,7 +269,7 @@ class Wizard:
         def add(page: int, args: list[str], cwd: Path | None = None) -> None:
             self.commands.append((page, args, cwd or self.stage_dir))
         add(3, ["git", "clone", "--depth=1", "--filter=blob:none", "--branch", "dev", REMOTE, "." ])
-        add(4, ["./scripts/device_bootstrap.sh"])
+        add(4, ["./scripts/device_bootstrap.sh", "--community"])
         add(5, ["git", "rev-parse", "--verify", "HEAD"])
         add(6, ["./src/houston/bin/build.sh"])
         add(6, ["./src/launchpad/bin/init.sh"])

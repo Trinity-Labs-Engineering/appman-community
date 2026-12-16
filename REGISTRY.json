@@ -1,0 +1,248 @@
+{
+    "calculator": {
+        "title": "Calculator",
+        "description": "mathstemis",
+        "aliases": [],
+        "check": "true",
+        "run": "bash \"$APPMAN_DIR/bin/calculator.sh\""
+    },
+    "vnc": {
+        "title": "VNC",
+        "description": "Mirror this screen in TigerVNC",
+        "aliases": [
+            "wayvnc"
+        ],
+        "check": "test -x \"$APPMAN_APPS_DIR/bin/wayvnc\" || command -v wayvnc",
+        "add": [
+            "sudo apt-get update",
+            "sudo apt-get install -y --no-install-recommends wayvnc openssl"
+        ],
+        "update": [
+            "sudo apt-get update",
+            "sudo apt-get install -y --only-upgrade wayvnc"
+        ],
+        "remove": [
+            "sudo apt-get remove -y wayvnc"
+        ],
+        "run": "python3 \"$APPMAN_DIR/bin/vnc.py\"",
+        "notes": [
+            "Choose Launch to share the Artemis screen.\nUse the address and credentials on the connection page to connect from TigerVNC.",
+            "Open VNC again to see your connection details while sharing.\nChoose Stop to end sharing. Sharing also ends on reboot."
+        ]
+    },
+    "steam": {
+        "title": "Steam",
+        "description": "Steam client for ARM64",
+        "aliases": [],
+        "check": "command -v steam-arm",
+        "add": [
+            "test \"$(dpkg --print-architecture)\" = arm64 || { echo \"Steam ARM requires ARM64\"; exit 1; }",
+            "sudo apt-get update",
+            "sudo apt-get install -y curl ca-certificates",
+            "mkdir -p \"$APPMAN_STATE_DIR\" && curl -fL https://raw.githubusercontent.com/Scrumpper/Steam-ARM/main/steam-arm-install.sh -o \"$APPMAN_STATE_DIR/steam-arm-install.sh\"",
+            "sudo bash \"$APPMAN_STATE_DIR/steam-arm-install.sh\" --defaults"
+        ],
+        "update": [
+            "curl -fL https://raw.githubusercontent.com/Scrumpper/Steam-ARM/main/steam-arm-install.sh -o \"$APPMAN_STATE_DIR/steam-arm-install.sh\"",
+            "sudo bash \"$APPMAN_STATE_DIR/steam-arm-install.sh\" --keep"
+        ],
+        "remove": [
+            "if [ -f \"$APPMAN_STATE_DIR/steam-arm-install.sh\" ]; then sudo bash \"$APPMAN_STATE_DIR/steam-arm-install.sh\" --remove; else echo \"Steam ARM installer missing; cannot safely remove\"; exit 1; fi"
+        ],
+        "run": "steam-arm",
+        "notes": [
+            "Steam ARM uses Valve’s ARM64 Steam client on supported processors; older Armv8.0 processors use an emulated x86 client.",
+            "First launch downloads the Steam client. A graphical session and compatible graphics drivers are required.",
+            "The third-party installer can change system packages and configuration. Games may not work on all hardware."
+        ],
+        "native_keyboard": "yes"
+    },
+    "btop": {
+        "title": "btop",
+        "description": "Resource monitor (CPU/RAM/temps)",
+        "aliases": [],
+        "check": "test -x \"$APPMAN_APPS_DIR/bin/btop\" || command -v btop",
+        "add": [
+            "sudo apt-get update",
+            "bash \"$APPMAN_DIR/bin/install-btop.sh\""
+        ],
+        "update": [
+            "sudo apt-get update",
+            "bash \"$APPMAN_DIR/bin/install-btop.sh\""
+        ],
+        "remove": [
+            "rm -f -- \"$APPMAN_APPS_DIR/bin/btop\"",
+            "sudo bash \"$APPMAN_DIR/bin/remove-package.sh\" apt btop"
+        ],
+        "run": "PATH=\"$APPMAN_APPS_DIR/bin:$PATH\" python3 \"$APPMAN_DIR/bin/btop_runner.py\"",
+        "notes": [
+            "Choose Launch or run appman run btop.\nPress any footswitch or q to exit."
+        ]
+    },
+    "pc": {
+        "title": "Moonlight",
+        "description": "Moonlight: stream your desktop PC here",
+        "aliases": [
+            "moonlight",
+            "moonlight-qt"
+        ],
+        "check": "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status com.moonlight_stream.Moonlight || test \"$(dpkg-query -W -f='${db:Status-Status}' moonlight-qt 2>/dev/null)\" = installed",
+        "add": [
+            "sudo apt-get update",
+            "sudo apt-get install -y flatpak cage bluez",
+            "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" install com.moonlight_stream.Moonlight"
+        ],
+        "update": [
+            "if bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status com.moonlight_stream.Moonlight >/dev/null 2>&1; then bash \"$APPMAN_DIR/bin/flatpak-app.sh\" update com.moonlight_stream.Moonlight; else sudo apt-get update && sudo apt-get install -y --only-upgrade moonlight-qt; fi"
+        ],
+        "remove": [
+            "sudo -v && bash \"$APPMAN_DIR/bin/flatpak-app.sh\" remove com.moonlight_stream.Moonlight",
+            "sudo bash \"$APPMAN_DIR/bin/remove-package.sh\" apt moonlight-qt"
+        ],
+        "run": "if bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status com.moonlight_stream.Moonlight >/dev/null 2>&1; then bash \"$APPMAN_DIR/bin/flatpak-app.sh\" run com.moonlight_stream.Moonlight; else if [ -n \"${DISPLAY:-}${WAYLAND_DISPLAY:-}\" ]; then moonlight-qt; else QT_QPA_PLATFORM=eglfs moonlight-qt; fi; fi",
+        "notes": [
+            "Install and start Sunshine on your PC (github.com/LizardByte/Sunshine).\nOn Artemis, choose Launch or run appman run pc.",
+            "Add your PC in Moonlight using its IP address.\nEnter the PIN shown by Moonlight on Sunshine’s PIN page (https://<pc-ip>:47990).",
+            "Set the codec to HEVC and the resolution to 1280 × 720 at 60 FPS.\nSet the bitrate to 15–20 Mbps.",
+            "If you use Wi-Fi, connect over 5 GHz and sit close to the router.\nTo connect a controller, put it in pairing mode and run appman bt pair."
+        ],
+        "native_keyboard": "yes"
+    },
+    "ps": {
+        "title": "Chiaki-ng",
+        "description": "Stream your PS5 using the Chiaki-ng ARM64 AppImage",
+        "aliases": [
+            "chiaki",
+            "chiaki-ng",
+            "ps5"
+        ],
+        "check": "bash \"$APPMAN_DIR/bin/chiaki-ng.sh\" status",
+        "add": [
+            "bash \"$APPMAN_DIR/bin/chiaki-ng.sh\" install"
+        ],
+        "update": [
+            "bash \"$APPMAN_DIR/bin/chiaki-ng.sh\" install"
+        ],
+        "remove": [
+            "bash \"$APPMAN_DIR/bin/chiaki-ng.sh\" remove"
+        ],
+        "run": "bash \"$APPMAN_DIR/bin/chiaki-ng.sh\" run",
+        "notes": [
+            "On PS5, go to Settings > System > Remote Play and enable Remote Play.\nAllow the console to wake from Rest Mode.",
+            "On Artemis, choose Launch or run appman run ps.\nChiaki-ng opens in Cage when there is no desktop session.",
+            "In Chiaki-ng, add the PS5 IP address and your PSN Account ID (see the chiaki-ng wiki).\nOn PS5, open Remote Play > Link Device and enter the 8-digit PIN in Chiaki-ng.",
+            "Set the codec to H.265 (HEVC) and choose 720p at 60 FPS or 1080p at 30 FPS.\nSet the bitrate to 10–15 Mbps.",
+            "If you use Wi-Fi, connect over 5 GHz and sit close to the router.\nTo connect a controller, put it in pairing mode and run appman bt pair."
+        ],
+        "native_keyboard": "yes"
+    },
+    "musescore4": {
+        "title": "MuseScore 4",
+        "description": "Create, play and print sheet music",
+        "aliases": [
+            "musescore",
+            "mscore",
+            "mscore4"
+        ],
+        "check": "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status org.musescore.MuseScore",
+        "add": [
+            "sudo apt-get update",
+            "sudo apt-get install -y flatpak cage",
+            "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" install org.musescore.MuseScore"
+        ],
+        "update": [
+            "sudo -v && bash \"$APPMAN_DIR/bin/flatpak-app.sh\" update org.musescore.MuseScore"
+        ],
+        "remove": [
+            "sudo -v && bash \"$APPMAN_DIR/bin/flatpak-app.sh\" remove org.musescore.MuseScore"
+        ],
+        "run": "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" run org.musescore.MuseScore",
+        "notes": [
+            "AppMan installs MuseScore Studio 4 as a Flatpak.",
+            "Launch it with:  appman run musescore4",
+            "It can open and save scores in your home folder.",
+            "Without a desktop session, appman starts it inside the small 'cage' compositor."
+        ],
+        "native_keyboard": "yes"
+    },
+    "mixing-station": {
+        "title": "Mixing Station",
+        "description": "Control digital audio mixers",
+        "aliases": [
+            "mixingstation"
+        ],
+        "check": "test -s \"$APPMAN_APPS_DIR/mixing-station/mixing-station-desktop.jar\" || test -s /opt/mixing-station/mixing-station-desktop.jar",
+        "add": [
+            "test \"$(dpkg --print-architecture)\" = arm64 || { echo \"Mixing Station requires ARM64\"; exit 1; }",
+            "sudo apt-get update",
+            "sudo apt-get install -y openjdk-25-jre curl ca-certificates unzip cage xwayland",
+            "bash \"$APPMAN_DIR/bin/install-mixing-station.sh\""
+        ],
+        "update": [
+            "bash \"$APPMAN_DIR/bin/install-mixing-station.sh\""
+        ],
+        "remove": [
+            "rm -f -- \"$APPMAN_APPS_DIR/mixing-station/mixing-station-desktop.jar\"",
+            "if [ -d /opt/mixing-station ]; then sudo rm -f /opt/mixing-station/mixing-station-desktop.jar && sudo rmdir --ignore-fail-on-non-empty /opt/mixing-station; fi"
+        ],
+        "run": "jar=\"$APPMAN_APPS_DIR/mixing-station/mixing-station-desktop.jar\"; if [ ! -s \"$jar\" ]; then jar=/opt/mixing-station/mixing-station-desktop.jar; fi; if [ -n \"${DISPLAY:-}\" ]; then java -DlegacyShaders=true -jar \"$jar\"; elif [ -n \"${WAYLAND_DISPLAY:-}\" ]; then java -DlegacyShaders=true -jar \"$jar\"; else cage -s -- java -DlegacyShaders=true -jar \"$jar\"; fi",
+        "notes": [
+            "Mixing Station controls compatible digital mixers over the network.",
+            "Requires Raspberry Pi 4 or newer, ARM64, Java 25 and OpenGL ES 3.0.",
+            "Try offline mode before purchasing a mixer license.",
+            "Launch it with:  appman run mixing-station"
+        ],
+        "native_keyboard": "yes"
+    },
+    "retroarch": {
+        "title": "RetroArch",
+        "description": "Libretro emulator frontend",
+        "aliases": [
+            "ra"
+        ],
+        "check": "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status org.libretro.RetroArch || command -v retroarch",
+        "add": [
+            "sudo apt-get update",
+            "sudo apt-get install -y flatpak cage bluez",
+            "bash \"$APPMAN_DIR/bin/flatpak-app.sh\" install org.libretro.RetroArch"
+        ],
+        "update": [
+            "if bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status org.libretro.RetroArch >/dev/null 2>&1; then bash \"$APPMAN_DIR/bin/flatpak-app.sh\" update org.libretro.RetroArch; else sudo apt-get update && sudo apt-get install -y --only-upgrade retroarch; fi"
+        ],
+        "remove": [
+            "sudo -v && bash \"$APPMAN_DIR/bin/flatpak-app.sh\" remove org.libretro.RetroArch",
+            "sudo bash \"$APPMAN_DIR/bin/remove-package.sh\" apt retroarch retroarch-assets libretro-core-info"
+        ],
+        "run": "if bash \"$APPMAN_DIR/bin/flatpak-app.sh\" status org.libretro.RetroArch >/dev/null 2>&1; then bash \"$APPMAN_DIR/bin/flatpak-app.sh\" run org.libretro.RetroArch; else mkdir -p \"$HOME/.config/retroarch\"; cfg=\"$HOME/.config/retroarch/appman-input.cfg\"; printf '%s\\n' 'input_driver = \"wayland\"' 'input_joypad_driver = \"sdl2\"' 'menu_pointer_enable = true' 'menu_mouse_enable = true' > \"$cfg\"; runtime=\"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}\"; if [ -S \"$runtime/wayland-0\" ]; then XDG_RUNTIME_DIR=\"$runtime\" WAYLAND_DISPLAY=wayland-0 SDL_VIDEODRIVER=wayland retroarch --appendconfig \"$cfg\"; else retroarch --appendconfig \"$cfg\"; fi; fi",
+        "notes": [
+            "Choose Launch or run appman run retroarch.\nExisting Debian installs use AppMan’s touchscreen and controller settings.",
+            "Install emulator cores from Online Updater.\nRaspberry Pi OS libretro packages apply to existing Debian installs.",
+            "Add only games and BIOS files you have the right to use."
+        ],
+        "native_keyboard": "yes"
+    },
+    "files": {
+        "title": "Files",
+        "description": "Browse files with nnn",
+        "aliases": [
+            "nnn"
+        ],
+        "check": "test -x \"$APPMAN_APPS_DIR/bin/artemis-nnn\" || command -v artemis-nnn",
+        "add": [
+            "bash \"$APPMAN_DIR/bin/install_nnn.sh\""
+        ],
+        "update": [
+            "bash \"$APPMAN_DIR/bin/install_nnn.sh\""
+        ],
+        "remove": [
+            "rm -f -- \"$APPMAN_APPS_DIR/bin/artemis-nnn\"",
+            "sudo rm -f /usr/local/bin/artemis-nnn"
+        ],
+        "run": "files=\"${ARTEMIS_USER_FILES_ROOT:-/data/artemis/user-files}\"; PATH=\"$APPMAN_APPS_DIR/bin:$PATH\" artemis-nnn \"$files\"",
+        "notes": [
+            "Use FS1 and FS2 to move up and down. Use FS3 to go to the parent folder.\nUse FS4 to open or accept, and FS5 to cycle actions.",
+            "Select an item to move, then browse to the destination.\nUse FS5 to choose Move here, then press FS4 to accept.",
+            "Press FS4 again to confirm deletion or FS5 to cancel.\nText files open in nano. Use a keyboard or the on-screen keyboard to edit and exit."
+        ]
+    }
+}

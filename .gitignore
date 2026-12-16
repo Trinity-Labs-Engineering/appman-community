@@ -1,0 +1,5 @@
+# Moonlight pairing material is backed up on /data, never in this repository.
+*.conf
+moonlight-settings/
+__pycache__/
+*.py[cod]
